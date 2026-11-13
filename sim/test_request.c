@@ -31,6 +31,15 @@ static void check(const char *what, const char *url, int url_len)
     }
 }
 
+static void check_head(const char *what, const char *url, int want)
+{
+    int got = wb_request_head_len(url, UA_WORST);
+    printf("%-34s head %4d (want %d)  %s\n", what, got, want, got == want ? "ok" : "FAIL");
+    if (got != want) {
+        fails++;
+    }
+}
+
 int main(void)
 {
     char url[WB_URL_MAX + 512];  /* oversized, so we can see how long a cut-off url would have been */
@@ -66,6 +75,10 @@ int main(void)
     worst[63] = 0;
     n = wb_geocode_url(url, sizeof(url), worst);
     check("geocode, 63 chars all encoded", url, n);
+
+    /* A url wb_request_head_len cannot parse must be refused, not guessed at. */
+    check_head("head len, no scheme", "api.open-meteo.com/v1/forecast", -1);
+    check_head("head len, no path", "https://api.open-meteo.com", -1);
 
     printf("\nESP-IDF's default send buffer is 512. The Montclair forecast needs %d, so it %s.\n", montclair,
            montclair > 512 ? "has to stay raised" : "would fit the default");
