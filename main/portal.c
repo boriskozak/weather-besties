@@ -239,10 +239,10 @@ static esp_err_t page_root(httpd_req_t *req)
                "<label><input type=\"radio\" name=\"units\" value=\"f\"%s>&deg;F</label>"
                "<label><input type=\"radio\" name=\"units\" value=\"c\"%s>&deg;C</label></div>"
                "<label class=\"check\" style=\"margin-top:16px\"><input type=\"checkbox\" name=\"noff\" value=\"1\"%s>"
-               "Turn the screen off at night</label><div class=\"row\" style=\"margin-top:8px\"><select name=\"from\">",
+               "Turn the screen off at night</label><div class=\"row\" style=\"margin-top:8px\"><select name=\"from\" aria-label=\"Screen off at\">",
            S->celsius ? "" : " checked", S->celsius ? " checked" : "", S->night_off ? " checked" : "");
     hour_options(&b, S->off_from);
-    sb_add(&b, "</select><select name=\"to\">");
+    sb_add(&b, "</select><select name=\"to\" aria-label=\"Screen back on at\">");
     hour_options(&b, S->off_to);
     sb_add(&b, "</select></div><p class=\"hint\">Off at, back on at. A tap wakes it for a minute.</p>");
     sb_add(&b, "<label class=\"check\" style=\"margin-top:16px\"><input type=\"checkbox\" name=\"autoup\" value=\"1\"%s>"
