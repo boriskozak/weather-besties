@@ -39,6 +39,9 @@ int main(void)
           "url in app");
     CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"a.bin\",\"sha256\":\"abc\",\"size\":10}", &m), "short hash");
     CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"a.bin\",\"sha256\":\"" SHA "\"}", &m), "no size");
+    CHECK(!parse("{\"version\":\"1.5.0\",\"sha256\":\"" SHA "\",\"size\":10}", &m), "no app");
+    CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"a.bin\",\"size\":10}", &m), "no sha256");
+    CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"a.bin\",\"sha256\":\"" SHA "\",\"size\":0}", &m), "zero size");
     CHECK(!parse("not json", &m), "not json");
 
     printf(fails ? "%d FAILED\n" : "all update tests passed\n", fails);
