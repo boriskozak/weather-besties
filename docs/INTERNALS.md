@@ -46,7 +46,7 @@ The pink answers are the whole trick. A DNS server that answers every lookup wit
 
 ## Where it lives in flash
 
-The whole program is a single 3.4 MB image. Two thirds of it is artwork, fonts and other constant data, not code.
+The whole program is a single 4.5 MB image. Two thirds of it is artwork, fonts and other constant data, not code.
 
 ![Flash layout](img/internals_flash.png)
 
