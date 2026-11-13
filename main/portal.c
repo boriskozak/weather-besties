@@ -207,7 +207,7 @@ static esp_err_t page_root(httpd_req_t *req)
            e1);
     for (int i = 0; i < s_nnets; i++) {
         html_esc(s_nets[i], e1, sizeof(e1));
-        sb_add(&b, "<button data-s=\"%s\">%s</button>", e1, e1);
+        sb_add(&b, "<button type=\"button\" data-s=\"%s\">%s</button>", e1, e1);
     }
     sb_add(&b, "</div><p class=\"hint\">Tap your network, or <a href=\"/?rescan=1\">scan again</a>.</p>"
                "<label for=\"pass\" style=\"margin-top:14px\">WiFi password</label>"
