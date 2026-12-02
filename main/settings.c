@@ -32,6 +32,7 @@ void settings_defaults(wb_settings_t *s)
     s->uniform = true;
     s->off_from = 21;
     s->off_to = 6;
+    s->brightness = 50;   /* the room-friendly default; the Settings slider changes it */
     s->bike_bus = 7; /* no bike bus until the owner picks a day */
     s->cat = 0;      /* black cat */
 }
@@ -172,6 +173,7 @@ void settings_load(wb_settings_t *s)
     get_u8(h, "nto", &s->off_to);
     get_u8(h, "bbus", &s->bike_bus);
     get_u8(h, "cat", &s->cat);
+    get_u8(h, "bright", &s->brightness);
     get_str(h, "cal", s->cal_url, sizeof(s->cal_url));
     nvs_close(h);
     ESP_LOGI(TAG, "loaded: wifi='%s' place='%s' (%.4f, %.4f)", s->ssid, s->place_name, s->lat, s->lon);
@@ -202,6 +204,7 @@ void settings_save(const wb_settings_t *s)
     nvs_set_u8(h, "nto", s->off_to);
     nvs_set_u8(h, "bbus", s->bike_bus);
     nvs_set_u8(h, "cat", s->cat);
+    nvs_set_u8(h, "bright", s->brightness);
     nvs_set_str(h, "cal", s->cal_url);
     nvs_commit(h);
     nvs_close(h);

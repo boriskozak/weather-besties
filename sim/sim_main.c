@@ -104,6 +104,11 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
     lv_display_flush_ready(d);
 }
 
+static void sim_brightness_cb(int pct)
+{
+    printf("brightness saved: %d%%\n", pct);
+}
+
 static bool time_cb(struct tm *out)
 {
     if (!now_valid) {
@@ -818,10 +823,18 @@ int main(int argc, char **argv)
     dump(out, "32_pink_cat");
     ui_set_cat_choice(0);
 
+    ui_set_brightness_cb(sim_brightness_cb);   /* the board's Settings: a Brightness slider */
+    ui_set_brightness(100);
     ui_open_settings();
     save(out, "33_settings");
     dump(out, "33_settings");
     ui_close_settings();
+    ui_set_brightness(40);   /* dimmed to 40 %: the dark layer over everything */
+    load(sc, "brief_morning");
+    show();
+    save(out, "33b_dimmed");
+    dump(out, "33b_dimmed");
+    ui_set_brightness(100);
 
     ui_set_names("Cleo & Lila & Friends");
     load(sc, "long_text");

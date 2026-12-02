@@ -20,6 +20,7 @@ typedef struct {
                               Default OFF here (Mike's fork defaults it on):
                               updates are normally push-then-tap in Settings. */
     bool uniform;          /* school uniform outfits in the rotation */
+    uint8_t brightness;    /* screen brightness, 30..100 % (the picture is dimmed; the backlight is on/off) */
     uint8_t off_from, off_to;  /* hours, local time */
     uint8_t bike_bus;          /* 0 = Sunday ... 6 = Saturday, 7 = no bike bus */
     uint8_t cat;               /* 0 = black cat, 1 = pink cat, 2 = take turns */

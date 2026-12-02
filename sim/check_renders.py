@@ -695,18 +695,21 @@ def main():
     check(img25b.getpixel((4, 4)) == img25.getpixel((4, 4)),
           f"25b_stale_next_days: stale forecast ground equals its outfit page's ({img25b.getpixel((4, 4))} vs {img25.getpixel((4, 4))})")
 
-    # Settings bands (iter-07; geometry iter-09): the speed test
-    # pill and the bottom button row must not overlap. The button
-    # row's ink fill (24,32,65) forms rows at least 200 px wide in
-    # (80,420)-(560,480) (a pill's own label text is ink too, but
-    # never 200 px wide in a row), and the speed pill's light body
-    # (237,241,245) shows above it. In the iter-06 layout the button
-    # drew OVER the pill: the pill's visible light ended at the
-    # button's top edge and the gap computed here was 0.
+    # Settings bands (iter-07; geometry iter-09): the control row
+    # above the bottom button row must not overlap it. That row used
+    # to hold the speed test pill; it now holds the Brightness slider
+    # (the sim wires the board's save callback, so the slider takes
+    # the pill's place, as on the board). The button row's ink fill
+    # (24,32,65) forms rows at least 200 px wide in (80,420)-(560,480)
+    # (a pill's own label text is ink too, but never 200 px wide in a
+    # row), and the slider's sunny indicator (242,194,48) shows above
+    # it. In the iter-06 layout the button drew OVER the pill: the
+    # pill's visible light ended at the button's top edge and the gap
+    # computed here was 0.
     img = Image.open(os.path.join(OUT, "33_settings.png")).convert("RGB")
 
-    def is_pill_light(r, g, b):
-        return r > 225 and g > 228 and b > 235 and b >= r
+    def is_slider_sun(r, g, b):
+        return abs(r - 242) <= 10 and abs(g - 194) <= 10 and abs(b - 48) <= 10
 
     def is_button_ink(r, g, b):
         return abs(r - 24) <= 12 and abs(g - 32) <= 12 and abs(b - 65) <= 14
@@ -716,12 +719,12 @@ def main():
     check(bool(ink_rows), "33_settings: bottom button row found")
     if ink_rows:
         button_top = min(ink_rows)
-        light_rows = [y for y in range(356, button_top)
-                      if count_where(img, (80, y, 300, y + 1), is_pill_light) >= 10]
-        check(bool(light_rows), "33_settings: speed test pill found above the button row")
-        if light_rows:
-            gap = button_top - max(light_rows) - 1
-            check(gap >= 3, f"33_settings: speed pill and button row do not overlap ({gap} clear px, need >= 3)")
+        sun_rows = [y for y in range(356, button_top)
+                    if count_where(img, (80, y, 560, y + 1), is_slider_sun) >= 50]
+        check(bool(sun_rows), "33_settings: brightness slider found above the button row")
+        if sun_rows:
+            gap = button_top - max(sun_rows) - 1
+            check(gap >= 3, f"33_settings: brightness row and button row do not overlap ({gap} clear px, need >= 3)")
 
     # Settings measure (iter-10): the content spans the page (the
     # old layout hugged the left ~70% and left a dead right column).
@@ -793,11 +796,12 @@ def main():
     check(dark_heads > 150, f"33_settings: the black cat's head rides its pill ({dark_heads} dark-fur px, need > 150)")
     check(pink_heads > 150, f"33_settings: the pink cat's head rides its pill ({pink_heads} pink-fur px, need > 150)")
 
-    # The tools row (iter-11): the speed pill and the three action
-    # buttons read as one group: the buttons share one height (48)
-    # and are laid out at deliberate fixed widths (300/190/174) with
-    # identical 12 px gaps across the measure, and the speed pill
-    # sits directly above them on the same left edge, 12 px up.
+    # The tools row (iter-11): the control row above and the three
+    # action buttons read as one group: the buttons share one height
+    # (48) and are laid out at deliberate fixed widths (300/190/174)
+    # with identical 12 px gaps across the measure, and the row above
+    # them (the Brightness slider; the speed pill before it) sits on
+    # the same left edge, 12 px up.
     def is_btn_fill(r, g, b):
         return (abs(r - 24) <= 8 and abs(g - 32) <= 8 and abs(b - 66) <= 10) or \
                (abs(r - 238) <= 8 and abs(g - 241) <= 8 and abs(b - 247) <= 8) or \
@@ -830,9 +834,9 @@ def main():
                   f"33_settings: tools button at x {a}..{b} spans the shared height (fill at y 430 and y 466)")
     col100 = [y for y in range(340, 480) if is_btn_fill(*img33.getpixel((100, y))[:3])]
     if col100:
-        check(min(col100) <= 368, f"33_settings: speed pill grouped above the row (its fill starts y {min(col100)}, need <= 368)")
+        check(min(col100) <= 392, f"33_settings: brightness row grouped above the tools row (its label starts y {min(col100)}, need <= 392)")
         below = [y for y in col100 if y > 416]
-        check(below and min(below) == 424, f"33_settings: button row top at y 424 under the speed pill (first fill {min(below) if below else None})")
+        check(below and min(below) == 424, f"33_settings: button row top at y 424 under the brightness row (first fill {min(below) if below else None})")
 
     # Status pills out of the tab bar (iter-10): the stale/offline
     # pill (COL_WARN_BG) and the progress pill (COL_OK_BG) are
@@ -1244,6 +1248,20 @@ def main():
           f"33_settings: Address and Version on separate rows ({info})")
     check(s33["speed_label"] == "Speed test: off",
           f"33_settings: the speed pill's label is its state (speed_label={s33['speed_label']})")
+
+    # Brightness dimming (33b): the same brief at 40 % is the
+    # undimmed 20_morning under a 60 % black layer: the page ground
+    # at the corner lands near 40 % of the cream, and the file
+    # really differs (a dim layer that drew nothing would pass the
+    # settings checks above and fail here).
+    img20 = Image.open(os.path.join(OUT, "20_morning.png")).convert("RGB")
+    img33b = Image.open(os.path.join(OUT, "33b_dimmed.png")).convert("RGB")
+    base_px = img20.getpixel((4, 4))
+    dim_px = img33b.getpixel((4, 4))
+    check(all(abs(d - b * 0.4) <= 14 for d, b in zip(dim_px, base_px)),
+          f"33b_dimmed: corner ground {dim_px} is ~40% of the undimmed {base_px}")
+    check(sha("33b_dimmed.png") != sha("20_morning.png"),
+          "33b_dimmed: differs from the undimmed brief")
 
     # Stale check-off lock (iter-11): the stale screen reports its
     # checks disabled, its badge discs render grey-filled (fresh

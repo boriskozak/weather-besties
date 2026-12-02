@@ -57,6 +57,13 @@ static void cat_cb(int choice)
     board_lvgl_unlock();
 }
 
+/* The Settings slider let go: keep the new brightness (the UI already shows it). */
+static void brightness_cb(int pct)
+{
+    S.brightness = (uint8_t)pct;
+    settings_save(&S);
+}
+
 /* Speed test readout and old/new switch (the UI calls this; see ui_set_speed_cb). */
 static void speed_cb(bool old_mode, char *info, size_t n)
 {
@@ -103,6 +110,8 @@ void app_main(void)
     ui_set_kid_names(S.kid1, S.kid2);
     ui_set_cat_cb(cat_cb);
     ui_set_cat_choice(S.cat);
+    ui_set_brightness(S.brightness);
+    ui_set_brightness_cb(brightness_cb);
     ui_set_bike_bus_day(S.bike_bus <= 6 ? S.bike_bus : -1);
     ui_set_uniform(S.uniform);
     ui_set_action_cb(net_ui_action, NULL);

@@ -77,6 +77,14 @@ typedef void (*ui_cat_cb_t)(int choice);
 void ui_set_cat_choice(int choice);
 void ui_set_cat_cb(ui_cat_cb_t cb);
 
+/* Screen brightness from Settings: 30..100 %. The backlight on this
+ * board is on/off only, so the UI dims the picture (a translucent
+ * black layer over everything). The callback fires when the slider
+ * is let go; the board saves it. ui_set_brightness applies quietly. */
+typedef void (*ui_brightness_cb_t)(int pct);
+void ui_set_brightness(int pct);
+void ui_set_brightness_cb(ui_brightness_cb_t cb);
+
 #ifdef WB_SIM
 /* Desktop-renderer test hooks. Check mask: bits 0..3 = main tiles,
  * bits 4..9 = extras chip slots (ui.c EXTRA_ORDER order). */

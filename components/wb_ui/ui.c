@@ -632,7 +632,65 @@ static lv_obj_t *cmp_pill, *lbl_cmp;   /* iter-12 relative-temperature pill */
 static lv_obj_t *settings;
 static lv_obj_t *set_val[5];        /* info row values: WiFi, Town, Updated, Address, Version */
 static lv_obj_t *set_speed_pill, *set_speed_lbl;
+static lv_obj_t *set_br_row, *set_br_slider;   /* Brightness slider: the speed pill's row, in its place when wired */
 static lv_obj_t *cat_pill[3], *cat_pill_lbl[3];
+
+/* ------------------------------------------------------------------ brightness */
+
+/* The backlight on this board is on/off only (an IO-expander bit), so
+ * brightness dims the picture instead: a translucent black layer over
+ * everything. 100 % is clear; 30 % is the floor, dark enough for a
+ * bedroom but still readable. Ported from Michael Lippy's fork. */
+#define BRIGHT_MIN 30
+
+static lv_obj_t *s_dim;   /* the see-through dark layer, on the top layer */
+static ui_brightness_cb_t s_br_cb;
+static int s_bright = 50;   /* until the board says (the settings default) */
+
+static void dim_apply(void)
+{
+    if (!s_dim) {
+        s_dim = lv_obj_create(lv_layer_top());
+        lv_obj_remove_style_all(s_dim);
+        lv_obj_remove_flag(s_dim, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_size(s_dim, LV_PCT(100), LV_PCT(100));
+        lv_obj_set_style_bg_color(s_dim, lv_color_black(), 0);
+    }
+    /* 100 % -> clear; 30 % -> about 70 % black over the picture */
+    lv_obj_set_style_bg_opa(s_dim, (lv_opa_t)((100 - s_bright) * 255 / 100), 0);
+    if (s_bright >= 100) {
+        lv_obj_add_flag(s_dim, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_remove_flag(s_dim, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+void ui_set_brightness(int pct)
+{
+    s_bright = pct < BRIGHT_MIN ? BRIGHT_MIN : pct > 100 ? 100 : pct;
+    dim_apply();
+    if (set_br_slider) {
+        lv_slider_set_value(set_br_slider, s_bright, LV_ANIM_OFF);
+    }
+}
+
+static void on_br_slider(lv_event_t *e)
+{
+    s_bright = (int)lv_slider_get_value(set_br_slider);
+    dim_apply();   /* live while dragging */
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED && s_br_cb) {
+        s_br_cb(s_bright);   /* saved when let go */
+    }
+}
+
+void ui_set_brightness_cb(ui_brightness_cb_t cb)
+{
+    s_br_cb = cb;
+    if (set_br_row) {   /* the slider takes the Speed test pill's place */
+        lv_obj_remove_flag(set_br_row, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(set_speed_pill, LV_OBJ_FLAG_HIDDEN);
+    }
+}
 
 #ifdef WB_SIM
 /* Scenario dump stash (filled at the end of render(), read by
@@ -1171,6 +1229,44 @@ static void build_settings(void)
     lv_obj_add_event_cb(upd, on_settings_btn, LV_EVENT_CLICKED, (void *)(intptr_t)3);
     lv_obj_update_layout(upd);
     lv_obj_set_pos(upd, 744 - lv_obj_get_width(upd), 364);
+
+    /* Brightness (ported from Michael Lippy's fork): a slider on the
+     * speed test's row, in its place. The row stays hidden until the
+     * board wires a save callback (ui_set_brightness_cb), which is
+     * also what hides the speed pill; the sim wires one too, so the
+     * renders show the slider the way the board does. The Update pill
+     * keeps the row's right end (the slider stops at x=576). */
+    set_br_row = box(settings);
+    lv_obj_set_pos(set_br_row, 56, 364);
+    lv_obj_set_size(set_br_row, 520, 48);
+    lv_obj_t *br_lbl = label(set_br_row, &font_body, "Brightness");
+    lv_obj_set_style_text_color(br_lbl, C(COL_INK), 0);
+    lv_obj_align(br_lbl, LV_ALIGN_LEFT_MID, 0, 0);
+    set_br_slider = lv_slider_create(set_br_row);
+    lv_obj_remove_style_all(set_br_slider);
+    lv_slider_set_range(set_br_slider, BRIGHT_MIN, 100);
+    lv_slider_set_value(set_br_slider, s_bright, LV_ANIM_OFF);
+    lv_obj_set_size(set_br_slider, 350, 14);
+    lv_obj_align(set_br_slider, LV_ALIGN_LEFT_MID, 150, 0);
+    lv_obj_set_style_radius(set_br_slider, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(set_br_slider, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(set_br_slider, lv_color_hex(0xDDE3EC), LV_PART_MAIN);
+    lv_obj_set_style_radius(set_br_slider, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_opa(set_br_slider, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(set_br_slider, lv_color_hex(0xF2C230), LV_PART_INDICATOR);   /* sunny */
+    lv_obj_set_style_radius(set_br_slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_style_bg_opa(set_br_slider, LV_OPA_COVER, LV_PART_KNOB);
+    lv_obj_set_style_bg_color(set_br_slider, lv_color_white(), LV_PART_KNOB);
+    lv_obj_set_style_border_width(set_br_slider, 3, LV_PART_KNOB);
+    lv_obj_set_style_border_color(set_br_slider, C(COL_INK), LV_PART_KNOB);
+    lv_obj_set_style_pad_all(set_br_slider, 12, LV_PART_KNOB);   /* a 38 px knob: easy to grab */
+    lv_obj_set_style_shadow_width(set_br_slider, 2, LV_PART_KNOB);
+    lv_obj_set_style_shadow_offset_y(set_br_slider, 3, LV_PART_KNOB);
+    lv_obj_set_style_shadow_opa(set_br_slider, 70, LV_PART_KNOB);
+    lv_obj_set_ext_click_area(set_br_slider, 16);
+    lv_obj_add_event_cb(set_br_slider, on_br_slider, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(set_br_slider, on_br_slider, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_flag(set_br_row, LV_OBJ_FLAG_HIDDEN);   /* until the board asks for it */
 
     /* The tools row (iter-11): one deliberate geometry for the three
      * actions. Equal widths are impossible honestly: "Change WiFi or
