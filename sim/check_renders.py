@@ -1248,6 +1248,9 @@ def main():
           f"33_settings: Address and Version on separate rows ({info})")
     check(s33["speed_label"] == "Speed test: off",
           f"33_settings: the speed pill's label is its state (speed_label={s33['speed_label']})")
+    check(s33.get("night_on") == "1" and s33.get("night_from") == "1230" and s33.get("night_to") == "450",
+          f"33_settings: the Night row shows on, 8:30 PM to 7:30 AM "
+          f"(night_on={s33.get('night_on')}, night_from={s33.get('night_from')}, night_to={s33.get('night_to')})")
 
     # Brightness dimming (33b): the same brief at 40 % is the
     # undimmed 20_morning under a 60 % black layer: the page ground

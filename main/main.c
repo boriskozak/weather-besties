@@ -33,8 +33,9 @@ static void power_timer(lv_timer_t *t)
     if (!net_local_time(&now)) {
         return;
     }
-    int h = now.tm_hour;
-    bool night = S.off_from < S.off_to ? (h >= S.off_from && h < S.off_to) : (h >= S.off_from || h < S.off_to);
+    int now_min = now.tm_hour * 60 + now.tm_min;
+    bool night = S.off_from < S.off_to ? (now_min >= (int)S.off_from && now_min < (int)S.off_to)
+                                       : (now_min >= (int)S.off_from || now_min < (int)S.off_to);
     if (S.off_from == S.off_to) {
         night = false;
     }
@@ -61,6 +62,15 @@ static void cat_cb(int choice)
 static void brightness_cb(int pct)
 {
     S.brightness = (uint8_t)pct;
+    settings_save(&S);
+}
+
+/* The Night row in Settings changed: keep the new window (the UI already shows it). */
+static void night_cb(bool on, int from_min, int to_min)
+{
+    S.night_off = on;
+    S.off_from = (uint16_t)from_min;
+    S.off_to = (uint16_t)to_min;
     settings_save(&S);
 }
 
@@ -112,6 +122,8 @@ void app_main(void)
     ui_set_cat_choice(S.cat);
     ui_set_brightness(S.brightness);
     ui_set_brightness_cb(brightness_cb);
+    ui_set_night(S.night_off, S.off_from, S.off_to);
+    ui_set_night_cb(night_cb);
     ui_set_bike_bus_day(S.bike_bus <= 6 ? S.bike_bus : -1);
     ui_set_uniform(S.uniform);
     ui_set_action_cb(net_ui_action, NULL);

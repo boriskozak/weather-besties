@@ -59,3 +59,6 @@ Address: 192.168.1.42
 Version: 2.0.0
 info_end
 speed_label=Speed test: off
+night_on=1
+night_from=1230
+night_to=450

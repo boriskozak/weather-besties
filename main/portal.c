@@ -21,6 +21,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "net.h"
+#include "ui.h"   /* the night time ranges (WB_NIGHT_*) */
 
 static const char *TAG = "portal";
 
@@ -173,11 +174,15 @@ static const char *CSS =
     "button.save{width:100%;border:0;border-radius:999px;background:var(--pink);color:#fff;font-size:19px;"
     "font-weight:700;padding:16px;margin-top:4px}";
 
-static void hour_options(sbuf_t *b, int sel)
+/* The night times, every half hour from first to last (minutes after midnight); a saved
+ * time outside them selects the nearest. */
+static void half_hour_options(sbuf_t *b, int sel, int first, int last)
 {
-    for (int h = 0; h < 24; h++) {
-        int h12 = h % 12 ? h % 12 : 12;
-        sb_add(b, "<option value=\"%d\"%s>%d %s</option>", h, h == sel ? " selected" : "", h12, h < 12 ? "AM" : "PM");
+    int pick = sel < first ? first : sel > last ? last : sel / 30 * 30;
+    for (int m = first; m <= last; m += 30) {
+        int h = m / 60, h12 = h % 12 ? h % 12 : 12;
+        sb_add(b, "<option value=\"%d\"%s>%d:%02d %s</option>", m, m == pick ? " selected" : "", h12, m % 60,
+               h < 12 ? "AM" : "PM");
     }
 }
 
@@ -241,10 +246,10 @@ static esp_err_t page_root(httpd_req_t *req)
                "<label class=\"check\" style=\"margin-top:16px\"><input type=\"checkbox\" name=\"noff\" value=\"1\"%s>"
                "Turn the screen off at night</label><div class=\"row\" style=\"margin-top:8px\"><select name=\"from\" aria-label=\"Screen off at\">",
            S->celsius ? "" : " checked", S->celsius ? " checked" : "", S->night_off ? " checked" : "");
-    hour_options(&b, S->off_from);
+    half_hour_options(&b, S->off_from, WB_NIGHT_OFF_FIRST, WB_NIGHT_OFF_LAST);
     sb_add(&b, "</select><select name=\"to\" aria-label=\"Screen back on at\">");
-    hour_options(&b, S->off_to);
-    sb_add(&b, "</select></div><p class=\"hint\">Off at, back on at. A tap wakes it for a minute.</p>");
+    half_hour_options(&b, S->off_to, WB_NIGHT_ON_FIRST, WB_NIGHT_ON_LAST);
+    sb_add(&b, "</select></div><p class=\"hint\">Off at, back on at (half hours). A tap wakes it for a minute.</p>");
     sb_add(&b, "<label class=\"check\" style=\"margin-top:16px\"><input type=\"checkbox\" name=\"autoup\" value=\"1\"%s>"
                "Install updates automatically</label><p class=\"hint\">Checks around 3 AM. Settings on the screen "
                "has an Update button too. Off unless you turn it on.</p>",
@@ -337,11 +342,11 @@ static esp_err_t page_save(httpd_req_t *req)
     n.night_off = form_get(body, "noff", v, sizeof(v)) && v[0] == '1';
     n.auto_update = form_get(body, "autoup", v, sizeof(v)) && v[0] == '1';
     n.uniform = form_get(body, "unif", v, sizeof(v)) && v[0] == '1';
-    if (form_get(body, "from", v, sizeof(v))) {
-        n.off_from = (uint8_t)(atoi(v) % 24);
+    if (form_get(body, "from", v, sizeof(v))) {   /* minutes after midnight */
+        n.off_from = (uint16_t)(atoi(v) % (24 * 60));
     }
     if (form_get(body, "to", v, sizeof(v))) {
-        n.off_to = (uint8_t)(atoi(v) % 24);
+        n.off_to = (uint16_t)(atoi(v) % (24 * 60));
     }
     if (form_get(body, "bbus", v, sizeof(v)) && v[0]) {
         int d = atoi(v);

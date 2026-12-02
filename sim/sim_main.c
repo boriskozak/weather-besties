@@ -109,6 +109,11 @@ static void sim_brightness_cb(int pct)
     printf("brightness saved: %d%%\n", pct);
 }
 
+static void sim_night_cb(bool on, int from_min, int to_min)
+{
+    printf("night saved: %s %d-%d\n", on ? "on" : "off", from_min, to_min);
+}
+
 static bool time_cb(struct tm *out)
 {
     if (!now_valid) {
@@ -825,6 +830,8 @@ int main(int argc, char **argv)
 
     ui_set_brightness_cb(sim_brightness_cb);   /* the board's Settings: a Brightness slider */
     ui_set_brightness(100);
+    ui_set_night_cb(sim_night_cb);   /* the board's Settings: the Night row */
+    ui_set_night(true, WB_NIGHT_OFF_DEFAULT, WB_NIGHT_ON_DEFAULT);
     ui_open_settings();
     save(out, "33_settings");
     dump(out, "33_settings");

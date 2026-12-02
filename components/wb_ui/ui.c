@@ -633,6 +633,8 @@ static lv_obj_t *settings;
 static lv_obj_t *set_val[5];        /* info row values: WiFi, Town, Updated, Address, Version */
 static lv_obj_t *set_speed_pill, *set_speed_lbl;
 static lv_obj_t *set_br_row, *set_br_slider;   /* Brightness slider: the speed pill's row, in its place when wired */
+static lv_obj_t *set_credit;   /* the Open-Meteo line: the Night row takes its place when wired */
+static lv_obj_t *set_nt_row, *set_nt_sw, *set_nt_from, *set_nt_to;
 static lv_obj_t *cat_pill[3], *cat_pill_lbl[3];
 
 /* ------------------------------------------------------------------ brightness */
@@ -689,6 +691,117 @@ void ui_set_brightness_cb(ui_brightness_cb_t cb)
     if (set_br_row) {   /* the slider takes the Speed test pill's place */
         lv_obj_remove_flag(set_br_row, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(set_speed_pill, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* ------------------------------------------------------------------ screen off at night */
+
+static lv_obj_t *label(lv_obj_t *parent, const lv_font_t *f, const char *txt);   /* with the helpers below */
+
+/* Settings: "Night  [on/off]  Off at [8:30 PM]  on at [7:30 AM]", the
+ * setup page's night times, here so a grown-up can change them
+ * without the setup hotspot. Ported from Michael Lippy's fork. */
+
+static ui_night_cb_t s_nt_cb;
+
+static void night_style(void)
+{
+    bool on = lv_obj_has_state(set_nt_sw, LV_STATE_CHECKED);
+    lv_obj_set_style_opa(set_nt_from, on ? LV_OPA_COVER : LV_OPA_50, 0);   /* the times only count when on */
+    lv_obj_set_style_opa(set_nt_to, on ? LV_OPA_COVER : LV_OPA_50, 0);
+}
+
+/* A list's choice <-> minutes after midnight: half hours from its first time. */
+static int night_min(lv_obj_t *d, int first)
+{
+    return first + 30 * (int)lv_dropdown_get_selected(d);
+}
+
+static void night_pick(lv_obj_t *d, int first, int last, int min)
+{
+    int m = min < first ? first : min > last ? last : min;   /* a time outside the list: the nearest */
+    lv_dropdown_set_selected(d, (uint32_t)((m - first) / 30));
+}
+
+static void on_night(lv_event_t *e)
+{
+    (void)e;
+    night_style();
+    if (s_nt_cb) {
+        s_nt_cb(lv_obj_has_state(set_nt_sw, LV_STATE_CHECKED), night_min(set_nt_from, WB_NIGHT_OFF_FIRST),
+                night_min(set_nt_to, WB_NIGHT_ON_FIRST));
+    }
+}
+
+/* "6:00 PM\n6:30 PM\n..." from first to last (minutes after midnight) into buf. */
+static void night_options(char *buf, size_t cap, int first, int last)
+{
+    size_t n = 0;
+    for (int m = first; m <= last && n < cap; m += 30) {
+        int h = m / 60;
+        n += (size_t)snprintf(buf + n, cap - n, "%s%d:%02d %s", m > first ? "\n" : "", h % 12 ? h % 12 : 12,
+                              m % 60, h < 12 ? "AM" : "PM");
+    }
+}
+
+static lv_obj_t *night_dropdown(lv_obj_t *parent, int x, const char *opts)
+{
+    lv_obj_t *d = lv_dropdown_create(parent);
+    lv_dropdown_set_options_static(d, opts);
+    lv_dropdown_set_dir(d, LV_DIR_TOP);   /* the row sits near the bottom: the list opens upward */
+    lv_dropdown_set_symbol(d, NULL);
+    lv_obj_set_size(d, 116, 34);
+    lv_obj_set_pos(d, x, 3);
+    lv_obj_set_style_text_font(d, &font_small, 0);
+    lv_obj_set_style_text_color(d, C(COL_INK), 0);
+    lv_obj_set_style_text_align(d, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(d, lv_color_hex(0xEDF1F5), 0);
+    lv_obj_set_style_border_width(d, 0, 0);
+    lv_obj_set_style_pad_ver(d, 4, 0);
+    lv_obj_t *list = lv_dropdown_get_list(d);
+    lv_obj_set_style_text_font(list, &font_small, 0);
+    lv_obj_set_style_max_height(list, 260, 0);
+    lv_obj_set_style_radius(list, 14, 0);
+    lv_obj_set_style_border_color(list, lv_color_hex(0xC9C3D6), 0);
+    lv_obj_set_style_bg_color(list, C(COL_INK), LV_PART_SELECTED | LV_STATE_CHECKED);
+    lv_obj_set_style_bg_color(list, C(COL_INK2), LV_PART_SELECTED | LV_STATE_PRESSED);
+    lv_obj_add_event_cb(d, on_night, LV_EVENT_VALUE_CHANGED, NULL);
+    return d;
+}
+
+/* A grey word in the row at x; returns its width. */
+static int night_word(lv_obj_t *parent, const char *txt, int x)
+{
+    lv_obj_t *l = label(parent, &font_small, txt);
+    lv_obj_set_style_text_color(l, C(COL_INK2), 0);
+    lv_obj_align(l, LV_ALIGN_LEFT_MID, x, 0);
+    lv_point_t sz;
+    lv_text_get_size(&sz, txt, &font_small, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    return sz.x;
+}
+
+void ui_set_night(bool on, int from_min, int to_min)
+{
+    if (!set_nt_row) {
+        return;
+    }
+    if (on) {   /* set quietly: LVGL sends no VALUE_CHANGED for these */
+        lv_obj_add_state(set_nt_sw, LV_STATE_CHECKED);
+    } else {
+        lv_obj_remove_state(set_nt_sw, LV_STATE_CHECKED);
+    }
+    night_pick(set_nt_from, WB_NIGHT_OFF_FIRST, WB_NIGHT_OFF_LAST, from_min);
+    night_pick(set_nt_to, WB_NIGHT_ON_FIRST, WB_NIGHT_ON_LAST, to_min);
+    night_style();
+}
+
+void ui_set_night_cb(ui_night_cb_t cb)
+{
+    s_nt_cb = cb;
+    if (set_nt_row) {   /* the Night row takes the credit line's place */
+        lv_obj_remove_flag(set_nt_row, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(set_credit, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
@@ -1187,9 +1300,38 @@ static void build_settings(void)
         lv_obj_set_width(set_val[r], 504);
         lv_label_set_long_mode(set_val[r], LV_LABEL_LONG_MODE_DOTS);
     }
-    lv_obj_t *credit = label(settings, &font_small, "Weather data by Open-Meteo.com");
-    lv_obj_set_style_text_color(credit, C(COL_INK2), 0);
-    lv_obj_set_pos(credit, 56, 328);
+    set_credit = label(settings, &font_small, "Weather data by Open-Meteo.com");
+    lv_obj_set_style_text_color(set_credit, C(COL_INK2), 0);
+    lv_obj_set_pos(set_credit, 56, 328);
+
+    /* Night (ported from Michael Lippy's fork): screen off at night,
+     * on the credit line's row. The row stays hidden until the board
+     * wires a save callback (ui_set_night_cb), which is also what
+     * hides the credit line; the sim wires one too, so the renders
+     * show the row the way the board does. */
+    set_nt_row = box(settings);
+    lv_obj_set_pos(set_nt_row, 56, 322);
+    lv_obj_set_size(set_nt_row, 688, 40);
+    lv_obj_t *nt_lbl = label(set_nt_row, &font_body, "Night");
+    lv_obj_set_style_text_color(nt_lbl, C(COL_INK), 0);
+    lv_obj_align(nt_lbl, LV_ALIGN_LEFT_MID, 0, 0);
+    set_nt_sw = lv_switch_create(set_nt_row);
+    lv_obj_set_size(set_nt_sw, 58, 30);
+    lv_obj_align(set_nt_sw, LV_ALIGN_LEFT_MID, 184, 0);
+    lv_obj_set_style_bg_color(set_nt_sw, C(COL_INK), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_add_event_cb(set_nt_sw, on_night, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_set_ext_click_area(set_nt_sw, 8);
+    int ntx = 256;
+    ntx += night_word(set_nt_row, "Off at", ntx) + 10;
+    static char off_opts[16 * 9], on_opts[16 * 9];
+    night_options(off_opts, sizeof(off_opts), WB_NIGHT_OFF_FIRST, WB_NIGHT_OFF_LAST);
+    night_options(on_opts, sizeof(on_opts), WB_NIGHT_ON_FIRST, WB_NIGHT_ON_LAST);
+    set_nt_from = night_dropdown(set_nt_row, ntx, off_opts);
+    ntx += 116 + 10;
+    ntx += night_word(set_nt_row, "on at", ntx) + 10;
+    set_nt_to = night_dropdown(set_nt_row, ntx, on_opts);
+    ui_set_night(false, WB_NIGHT_OFF_DEFAULT, WB_NIGHT_ON_DEFAULT);
+    lv_obj_add_flag(set_nt_row, LV_OBJ_FLAG_HIDDEN);   /* until the board asks for it */
 
     /* Speed test: ONE pill that shows its state (iter-09). The label
      * is the state text show_speed_lbl() maintains; tapping the pill
@@ -5120,6 +5262,11 @@ void ui_test_dump(const char *path)
     }
     fprintf(f, "info_end\n");
     fprintf(f, "speed_label=%s\n", lv_label_get_text(set_speed_lbl));
+    if (set_nt_row && !lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN)) {   /* the Night row's state, on its own screen */
+        fprintf(f, "night_on=%d\n", lv_obj_has_state(set_nt_sw, LV_STATE_CHECKED) ? 1 : 0);
+        fprintf(f, "night_from=%d\n", night_min(set_nt_from, WB_NIGHT_OFF_FIRST));
+        fprintf(f, "night_to=%d\n", night_min(set_nt_to, WB_NIGHT_ON_FIRST));
+    }
     fclose(f);
 }
 #endif

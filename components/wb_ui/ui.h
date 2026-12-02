@@ -85,6 +85,23 @@ typedef void (*ui_brightness_cb_t)(int pct);
 void ui_set_brightness(int pct);
 void ui_set_brightness_cb(ui_brightness_cb_t cb);
 
+/* Screen off at night: the times the Settings row (and the setup
+ * page) offer, minutes after midnight in half-hour steps, and the
+ * defaults a fresh board starts with. */
+#define WB_NIGHT_OFF_FIRST (18 * 60)
+#define WB_NIGHT_OFF_LAST (23 * 60 + 30)
+#define WB_NIGHT_ON_FIRST (5 * 60)
+#define WB_NIGHT_ON_LAST (9 * 60 + 30)
+#define WB_NIGHT_OFF_DEFAULT (20 * 60 + 30)
+#define WB_NIGHT_ON_DEFAULT (7 * 60 + 30)
+
+/* Screen off at night, shown and changed in Settings. The callback
+ * fires when someone changes it there; the board saves it.
+ * ui_set_night applies quietly. */
+typedef void (*ui_night_cb_t)(bool on, int from_min, int to_min);
+void ui_set_night(bool on, int from_min, int to_min);
+void ui_set_night_cb(ui_night_cb_t cb);
+
 #ifdef WB_SIM
 /* Desktop-renderer test hooks. Check mask: bits 0..3 = main tiles,
  * bits 4..9 = extras chip slots (ui.c EXTRA_ORDER order). */

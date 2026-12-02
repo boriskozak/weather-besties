@@ -24,14 +24,14 @@ void settings_defaults(wb_settings_t *s)
     snprintf(s->kid1, sizeof(s->kid1), "Cleo");
     snprintf(s->kid2, sizeof(s->kid2), "Lila");
     s->celsius = false;
-    s->night_off = false;
+    s->night_off = true;   /* screen off 8:30 PM to 7:30 AM out of the box */
     s->auto_update = false;   /* iter-32: off unless a grown-up turns it on in setup */
     /* Base value for an upgrade: a board set up before this field
      * existed keeps the uniform looks. settings_load sets it false
      * when the board was never set up. */
     s->uniform = true;
-    s->off_from = 21;
-    s->off_to = 6;
+    s->off_from = 20 * 60 + 30;
+    s->off_to = 7 * 60 + 30;
     s->brightness = 50;   /* the room-friendly default; the Settings slider changes it */
     s->bike_bus = 7; /* no bike bus until the owner picks a day */
     s->cat = 0;      /* black cat */
@@ -169,8 +169,35 @@ void settings_load(wb_settings_t *s)
     b = s->uniform;
     get_u8(h, "unif", &b);
     s->uniform = b;
-    get_u8(h, "nfrom", &s->off_from);
-    get_u8(h, "nto", &s->off_to);
+    /* Night window in minutes since this port; older boards stored
+     * whole hours under "nfrom"/"nto". A board that never turned
+     * screen-off on gets the new default (on, 8:30 PM to 7:30 AM);
+     * one that had it on keeps its hours, converted. Runs once:
+     * saves write minutes, and the minutes keys win from then on. */
+    uint16_t mins;
+    bool night_in_minutes = false;
+    if (nvs_get_u16(h, "noffm", &mins) == ESP_OK) {
+        s->off_from = mins;
+        night_in_minutes = true;
+    } else {
+        uint8_t hr;
+        if (nvs_get_u8(h, "nfrom", &hr) == ESP_OK && hr < 24) {
+            s->off_from = (uint16_t)(hr * 60);
+        }
+    }
+    if (nvs_get_u16(h, "nonm", &mins) == ESP_OK) {
+        s->off_to = mins;
+    } else {
+        uint8_t hr;
+        if (nvs_get_u8(h, "nto", &hr) == ESP_OK && hr < 24) {
+            s->off_to = (uint16_t)(hr * 60);
+        }
+    }
+    if (!night_in_minutes && !s->night_off) {
+        s->night_off = true;
+        s->off_from = 20 * 60 + 30;
+        s->off_to = 7 * 60 + 30;
+    }
     get_u8(h, "bbus", &s->bike_bus);
     get_u8(h, "cat", &s->cat);
     get_u8(h, "bright", &s->brightness);
@@ -200,8 +227,10 @@ void settings_save(const wb_settings_t *s)
     nvs_set_u8(h, "noff", s->night_off);
     nvs_set_u8(h, "autoup", s->auto_update);
     nvs_set_u8(h, "unif", s->uniform);
-    nvs_set_u8(h, "nfrom", s->off_from);
-    nvs_set_u8(h, "nto", s->off_to);
+    nvs_set_u16(h, "noffm", s->off_from);
+    nvs_set_u16(h, "nonm", s->off_to);
+    nvs_set_u8(h, "nfrom", (uint8_t)(s->off_from / 60));   /* whole hours, so a downgrade keeps roughly the window */
+    nvs_set_u8(h, "nto", (uint8_t)(s->off_to / 60));
     nvs_set_u8(h, "bbus", s->bike_bus);
     nvs_set_u8(h, "cat", s->cat);
     nvs_set_u8(h, "bright", s->brightness);
