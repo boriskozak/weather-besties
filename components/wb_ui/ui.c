@@ -3277,10 +3277,12 @@ enum {
     EV_ICON_GIFT, EV_ICON_STAR, EV_ICON_TOOTH, EV_ICON_PAW, EV_ICON_COUNT
 };
 static const lv_image_dsc_t *EVENT_ICONS[] = WB_EVENT_ICONS;
+#ifdef WB_SIM   /* only the sim dump reads the names; the board build warned unused */
 static const char *const EV_ICON_NAMES[EV_ICON_COUNT] = {
     "camera", "book", "soccer", "videocall", "cupcake", "piano", "school",
     "balloon", "music", "palette", "swim", "snow", "gift", "star", "tooth", "paw"
 };
+#endif
 
 static bool md_has(const char *title, const char *kw)
 {
