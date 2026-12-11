@@ -9,7 +9,10 @@
 static bool parse_version(const char *s, int v[3])
 {
     v[0] = v[1] = v[2] = 0;
-    return s && sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3 && v[0] >= 0 && v[1] >= 0 && v[2] >= 0;
+    int used = 0;
+    /* %n pins the whole string: "2.0.5junk" and "2.0.5.1" are not versions. */
+    return s && sscanf(s, "%d.%d.%d%n", &v[0], &v[1], &v[2], &used) == 3 && s[used] == '\0' &&
+           v[0] >= 0 && v[1] >= 0 && v[2] >= 0;
 }
 
 int update_version_cmp(const char *a, const char *b)

@@ -33,6 +33,8 @@ int main(void)
     CHECK(!strcmp(m.version, "1.5.0") && m.size == 3566176 && m.sha256[0] == 0x01 && m.sha256[31] == 0xef &&
               m.sha256[16] == 0x01 && m.sha256[23] == 0xef,
           "fields and hash bytes (mixed-case hex)");
+    CHECK(!parse("{\"version\":\"1.5.0junk\",\"app\":\"a.bin\",\"sha256\":\"" SHA "\",\"size\":10}", &m),
+          "version with trailing junk");
     CHECK(!parse("{\"version\":\"1.5\",\"app\":\"a.bin\",\"sha256\":\"" SHA "\",\"size\":10}", &m), "bad version");
     CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"../a.bin\",\"sha256\":\"" SHA "\",\"size\":10}", &m), "path in app");
     CHECK(!parse("{\"version\":\"1.5.0\",\"app\":\"https://evil/a.bin\",\"sha256\":\"" SHA "\",\"size\":10}", &m),
