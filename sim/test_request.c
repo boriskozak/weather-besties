@@ -81,6 +81,16 @@ int main(void)
     check_head("head len, no path", "https://api.open-meteo.com", -1);
     check_head("head len, empty host", "https:///v1/forecast", -1);
 
+    /* Encoding must use the whole buffer: "ab" fits cap 3 exactly, and a
+     * %-escape is never split across the end. */
+    char enc[8];
+    wb_url_encode("ab", enc, 3);
+    if (strcmp(enc, "ab")) { printf("url encode exact fit FAIL (%s)\n", enc); fails++; }
+    wb_url_encode("a b", enc, 4);
+    if (strcmp(enc, "a")) { printf("url encode split escape FAIL (%s)\n", enc); fails++; }
+    wb_url_encode("a b", enc, 6);
+    if (strcmp(enc, "a%20b")) { printf("url encode escape fit FAIL (%s)\n", enc); fails++; }
+
     printf("\nESP-IDF's default send buffer is 512. The Montclair forecast needs %d, so it %s.\n", montclair,
            montclair > 512 ? "has to stay raised" : "would fit the default");
 

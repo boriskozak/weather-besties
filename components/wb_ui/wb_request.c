@@ -22,9 +22,17 @@ void wb_url_encode(const char *in, char *out, size_t cap)
 {
     static const char hex[] = "0123456789ABCDEF";
     size_t o = 0;
-    for (; *in && o + 4 < cap; in++) {
+    if (!in || !out || cap == 0) {
+        return;
+    }
+    for (; *in; in++) {
         unsigned char ch = (unsigned char)*in;
-        if (isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~') {
+        bool plain = isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~';
+        size_t need = plain ? 1 : 3;
+        if (o + need + 1 > cap) {  /* the character(s) plus the terminating NUL */
+            break;
+        }
+        if (plain) {
             out[o++] = ch;
         } else {
             out[o++] = '%';
