@@ -75,7 +75,7 @@ Six outfits, two colourways. The outfit engine prescribes; Pippa models it. From
 
 ## Status
 
-The current version is **2.0.4**. It runs on the real board. The prebuilt images in `firmware/` are this version: `weather-besties-v2.0.4.bin` (full image) and `weather-besties-v2.0.4-app.bin` (app update). The screens on this page are rendered by the PC simulator, which runs the same screen code the board runs.
+The current version is **2.0.5**. It runs on the real board. The prebuilt images in `firmware/` are this version: `weather-besties-v2.0.5.bin` (full image) and `weather-besties-v2.0.5-app.bin` (app update). The screens on this page are rendered by the PC simulator, which runs the same screen code the board runs.
 
 ## Build one
 
@@ -90,8 +90,8 @@ The current version is **2.0.4**. It runs on the real board. The prebuilt images
 Flashing uses the [esptool-js web flasher](https://espressif.github.io/esptool-js/) in Chrome or Edge. No installs.
 
 1. Get the firmware file, from `firmware/` in this repo or from the GitHub release page:
-   - Blank board, or start over: `weather-besties-v2.0.4.bin` (the full image).
-   - Update a board that already runs Weather Besties: `weather-besties-v2.0.4-app.bin`.
+   - Blank board, or start over: `weather-besties-v2.0.5.bin` (the full image).
+   - Update a board that already runs Weather Besties: `weather-besties-v2.0.5-app.bin`.
 2. Plug the board into the **UART** USB-C port.
 3. In the flasher, set the baud rate to 460800, click Connect, and pick the serial port.
 4. Set the flash address: `0x0` for the full image, `0x20000` for the app update.
@@ -106,7 +106,7 @@ The full image erases saved settings (WiFi, town, names, calendar link), so setu
 
 ```
 pip install esptool
-python -m esptool --chip esp32s3 --port PORT --baud 460800 write_flash 0x20000 weather-besties-v2.0.4-app.bin
+python -m esptool --chip esp32s3 --port PORT --baud 460800 write_flash 0x20000 weather-besties-v2.0.5-app.bin
 ```
 
 ### Setup
