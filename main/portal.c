@@ -240,7 +240,8 @@ static esp_err_t page_root(httpd_req_t *req)
                "My Day page will show what the kids have today and tomorrow. Leave blank for none.</p></div>",
            e2, e3, e5, e4);
 
-    sb_add(&b, "<div class=\"card\"><label>Temperature</label><div class=\"units\">"
+    sb_add(&b, "<div class=\"card\"><label id=\"units-label\">Temperature</label>"
+               "<div class=\"units\" role=\"radiogroup\" aria-labelledby=\"units-label\">"
                "<label><input type=\"radio\" name=\"units\" value=\"f\"%s>&deg;F</label>"
                "<label><input type=\"radio\" name=\"units\" value=\"c\"%s>&deg;C</label></div>"
                "<label class=\"check\" style=\"margin-top:16px\"><input type=\"checkbox\" name=\"noff\" value=\"1\"%s>"
