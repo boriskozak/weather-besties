@@ -53,7 +53,8 @@ bool update_parse_manifest(const char *json, size_t len, wb_manifest_t *out)
               cJSON_IsString(app) && app->valuestring[0] && strlen(app->valuestring) < sizeof(out->app) &&
               !strchr(app->valuestring, '/') && !strstr(app->valuestring, "..") &&
               cJSON_IsString(sha) && strlen(sha->valuestring) == 64 &&
-              cJSON_IsNumber(size) && size->valuedouble > 0 && size->valuedouble < 16.0 * 1024 * 1024;
+              cJSON_IsNumber(size) && size->valuedouble > 0 && size->valuedouble < 16.0 * 1024 * 1024 &&
+              size->valuedouble == (double)(uint32_t)size->valuedouble;  /* whole bytes only */
     for (int i = 0; ok && i < 32; i++) {
         int hi = hexval(sha->valuestring[2 * i]), lo = hexval(sha->valuestring[2 * i + 1]);
         ok = hi >= 0 && lo >= 0;
