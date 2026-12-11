@@ -12,6 +12,7 @@ sim/render
 sim/test_request
 sim/test_cal
 sim/test_update
+sim/test_cat
 sim/web/site/
 sim/scenarios/
 sim/out/*.rgb565

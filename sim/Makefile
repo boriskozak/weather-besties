@@ -36,10 +36,11 @@ shots: render
 # Checks every request the board makes fits the HTTP client's send buffer,
 # that the calendar parser stores the right instants (iter-29), and that the
 # OTA update manifest parser and version comparison behave (iter-32).
-test: test_request test_cal test_update
+test: test_request test_cal test_update test_cat
 	./test_request
 	./test_cal
 	./test_update
+	./test_cat
 
 test_request: test_request.c $(UI_DIR)/wb_request.c $(UI_DIR)/wb_request.h
 	$(CC) -O2 -Wall -Wextra -I$(UI_DIR) -o $@ test_request.c $(UI_DIR)/wb_request.c
@@ -50,8 +51,11 @@ test_cal: test_cal.c $(UI_DIR)/cal.c $(UI_DIR)/cal.h
 test_update: test_update.c $(UI_DIR)/update.c $(UI_DIR)/update.h
 	$(CC) -O2 -Wall -Wextra -I$(UI_DIR) -I$(CJSON) -o $@ test_update.c $(UI_DIR)/update.c $(CJSON)/cJSON.c
 
+test_cat: test_cat.c $(UI_DIR)/cat.c $(UI_DIR)/cat.h
+	$(CC) -O2 -Wall -Wextra -I$(UI_DIR) -o $@ test_cat.c $(UI_DIR)/cat.c
+
 clean:
-	rm -rf build render out test_request test_cal test_update
+	rm -rf build render out test_request test_cal test_update test_cat
 
 
 # ---- Browser emulator (WebAssembly) ----
