@@ -4,7 +4,7 @@
  * applies a seasonal hat when the outfit recommends no warm hat, and a
  * seasonal prop never covers a recommended garment.
  *
- *   October          witch hat + jack-o'-lantern
+ *   October          jack-o'-lantern (witch hat on Halloween only)
  *   Hanukkah         menorah, one more candle each night
  *   Dec 15 - 26      Santa hat + a present (menorah wins the prop slot)
  */
