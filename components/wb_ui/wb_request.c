@@ -49,13 +49,16 @@ int wb_geocode_url(char *buf, size_t n, const char *place_query)
 
 int wb_request_head_len(const char *url, const char *user_agent)
 {
+    if (!url || !user_agent) {
+        return -1;
+    }
     const char *p = strstr(url, "://");
     if (!p) {
         return -1;
     }
     p += 3;
     const char *path = strchr(p, '/');
-    if (!path) {
+    if (!path || path == p) {  /* no path, or an empty host ("https:///x") */
         return -1;
     }
     int host_len = (int)(path - p);

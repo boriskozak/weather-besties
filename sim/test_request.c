@@ -79,6 +79,7 @@ int main(void)
     /* A url wb_request_head_len cannot parse must be refused, not guessed at. */
     check_head("head len, no scheme", "api.open-meteo.com/v1/forecast", -1);
     check_head("head len, no path", "https://api.open-meteo.com", -1);
+    check_head("head len, empty host", "https:///v1/forecast", -1);
 
     printf("\nESP-IDF's default send buffer is 512. The Montclair forecast needs %d, so it %s.\n", montclair,
            montclair > 512 ? "has to stay raised" : "would fit the default");
